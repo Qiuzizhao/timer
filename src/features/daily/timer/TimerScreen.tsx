@@ -16,6 +16,7 @@ import { colors, useThemeColors } from '@/src/shared/theme';
 import { colorWithAlpha } from '@/src/shared/utils';
 import { styles } from './styles';
 import { minutePresets, useTimer } from './TimerProvider';
+import { TimerRemoteButton } from './TimerRemote';
 
 export function TimerScreen({ onBack }: { onBack?: () => void }) {
   const themeColors = useThemeColors();
@@ -138,7 +139,11 @@ export function TimerScreen({ onBack }: { onBack?: () => void }) {
   );
 
   return (
-    <ScreenShell title="静坐计时器" onBack={onBack}>
+    <ScreenShell
+      title="静坐计时器"
+      onBack={onBack}
+      rightAction={<TimerRemoteButton />}
+    >
       {desktop ? (
         <View style={[styles.content, styles.desktopContent]}>
           <View style={styles.desktopLayout}>

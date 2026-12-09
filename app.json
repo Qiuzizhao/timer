@@ -53,6 +53,14 @@
         }
       ],
       "expo-audio",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "允许 Timer 使用相机扫描手机遥控二维码。",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-font",
       "expo-asset",
       "expo-notifications",

@@ -1,12 +1,10 @@
 (() => {
-  const endpoint = new URL('ws', document.currentScript.src);
-  endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
   const version = 3;
   const heartbeatMs = 10000;
   const responseTimeoutMs = 5000;
   const clockSampleMaxAgeMs = 120000;
 
-  window.connectTimerRemote = function ({ hello, receive, disconnected }) {
+  function connectTimerRemote({ hello, receive, disconnected, openSocket, isOnline = () => true }) {
     let socket;
     let retry;
     let watchdog;
@@ -55,7 +53,7 @@
       if (terminal) stop();
       else retire();
       disconnected(terminal, code);
-      if (stopped || !navigator.onLine) return;
+      if (stopped || !isOnline()) return;
       if (retryNow) open();
       else {
         retry = setTimeout(open, delay);
@@ -64,8 +62,8 @@
     }
 
     function open() {
-      if (stopped || !navigator.onLine) return;
-      socket = new WebSocket(endpoint);
+      if (stopped || !isOnline()) return;
+      socket = openSocket();
       const current = socket;
       let sentAt;
       function timeout(ms) {
@@ -88,6 +86,7 @@
         } catch {
           return;
         }
+        if (!message || typeof message !== 'object') return;
         if (message.type === 'ready' || message.type === 'pong') {
           if (!Number.isSafeInteger(message.clockMs) || sentAt === undefined) {
             receive({ type: 'error', code: 'upgrade' });
@@ -119,6 +118,7 @@
     }
 
     function offline() {
+      if (stopped) return;
       retire();
       disconnected(false, 4000);
     }
@@ -126,14 +126,35 @@
     function stop() {
       stopped = true;
       retire();
-      window.removeEventListener('online', reconnect);
-      window.removeEventListener('offline', offline);
     }
 
-    window.addEventListener('online', reconnect);
-    window.addEventListener('offline', offline);
-    if (navigator.onLine) open();
+    if (isOnline()) open();
     else offline();
-    return { send, reconnect, clockBounds, relayTime, close: stop };
-  };
+    return { send, reconnect, offline, clockBounds, relayTime, close: stop };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { connectTimerRemote };
+  } else {
+    const endpoint = new URL('ws', document.currentScript.src);
+    endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
+    window.connectTimerRemote = options => {
+      const connection = connectTimerRemote({
+        ...options,
+        openSocket: () => new WebSocket(endpoint),
+        isOnline: () => navigator.onLine,
+        disconnected(terminal, code) {
+          if (terminal) removeListeners();
+          options.disconnected(terminal, code);
+        }
+      });
+      function removeListeners() {
+        window.removeEventListener('online', connection.reconnect);
+        window.removeEventListener('offline', connection.offline);
+      }
+      window.addEventListener('online', connection.reconnect);
+      window.addEventListener('offline', connection.offline);
+      return { ...connection, close() { removeListeners(); connection.close(); } };
+    };
+  }
 })();
