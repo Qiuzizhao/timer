@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#B8860B" />
 <script src="./desktop-install.js" defer></script>
 <script src="./offline-cache.js" defer></script>
-<script src="./remote/connection.js?v=3" defer></script>
-<script src="./remote/desktop.js?v=3.1" defer></script>
+<script src="./remote/connection.js?v=3.1" defer></script>
+<script src="./remote/desktop.js?v=3.2" defer></script>
 <style>
   :root {
     --bg: #F8F9FA;
@@ -519,7 +519,7 @@
 </style>
 </head>
 <body>
-  <div id="fullscreenPrompt">点击“进入全屏”或按 F 键可让计时器铺满整块大屏</div>
+  <div id="fullscreenPrompt">点击「全屏」或按 F 键可让计时器铺满屏幕</div>
 
   <header class="appbar">
     <span class="brand">⏱ 静坐计时器</span>
@@ -1188,10 +1188,17 @@
       durationMs: totalMs(),
       phase: state.running ? 'running' : state.endsAt ? (remainingMs > 0 ? 'paused' : 'finished') : 'ready',
       canSubtract: state.endsAt ? remainingMs > 0 : state.durationSeconds > secondsPerMinute,
+      casting: document.body.classList.contains('casting'),
     };
   }
 
   function applyRemoteCommand(action) {
+    if (action === 'cast') {
+      const dialog = $('#remoteDialog');
+      if (dialog.open) dialog.close();
+      if (!document.body.classList.contains('casting')) showCast();
+      return true;
+    }
     if (action === 'add') return addMinute() !== false;
     if (state.running && state.endsAt.getTime() <= Date.now()) {
       finish();
@@ -1205,14 +1212,20 @@
   }
 
   /* ---------- mode toggling ---------- */
-  function enterCast() {
+  function showCast() {
     document.body.classList.add('casting');
     render();
+    onFsChange();
+  }
+  function enterCast() {
+    showCast();
     requestFullscreen();
   }
   function exitCast() {
     document.body.classList.remove('casting');
     durationWheels.forEach(({ sync }) => sync());
+    onFsChange();
+    remote?.sync();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   function requestFullscreen() {

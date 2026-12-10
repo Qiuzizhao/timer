@@ -63,7 +63,7 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await other.receive_json(timeout=2), {"type": "error", "code": "expired"})
         await other.close()
 
-        for action in ("start", "pause", "add", "subtract"):
+        for action in ("start", "pause", "add", "subtract", "cast"):
             command = {"type": "command", "action": action, "id": action + "-1", "expiresAt": clock_ms() + 3900}
             await phone.send_json(command)
             self.assertEqual(await host.receive_json(timeout=2), command)
@@ -71,6 +71,8 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
                 "phase": "paused", "remainingMs": 2000, "durationMs": 5000,
                 "canSubtract": True, "endsAtRelayMs": None,
             }, "ack": command["id"], "outcome": "applied"}
+            if action == "cast":
+                snapshot["state"]["casting"] = True
             await host.send_json(snapshot)
             self.assertEqual(await phone.receive_json(timeout=2), snapshot)
 

@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { connectTimerRemote } from '@/timer-web/remote/connection';
 
-export type RemoteAction = 'start' | 'pause' | 'add' | 'subtract';
+export type RemoteAction = 'start' | 'pause' | 'add' | 'subtract' | 'cast';
 type Phase = 'ready' | 'running' | 'paused' | 'finished';
 
 type TimerSnapshot = {
@@ -11,6 +11,7 @@ type TimerSnapshot = {
   remainingMs: number;
   durationMs: number;
   canSubtract: boolean;
+  casting?: boolean;
   endsAtRelayMs: number | null;
 };
 
@@ -40,6 +41,7 @@ function validSnapshot(value: unknown): value is TimerSnapshot {
   const validMs = (ms: unknown) => typeof ms === 'number' && Number.isSafeInteger(ms) && ms >= 0;
   return !!state.phase && ['ready', 'running', 'paused', 'finished'].includes(state.phase) &&
     validMs(state.remainingMs) && validMs(state.durationMs) && typeof state.canSubtract === 'boolean' &&
+    (state.casting === undefined || typeof state.casting === 'boolean') &&
     (state.phase === 'running' ? validMs(state.endsAtRelayMs) : state.endsAtRelayMs === null);
 }
 
@@ -48,6 +50,7 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
   const room = pair.split('.')[0];
   const key = `${room}.${randomUUID().replace(/-/g, '')}`;
   const endpoint = `${link.origin.replace('https:', 'wss:')}/timer/remote/ws`;
+  let foreground = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
   let paired = false;
   let error: unknown;
   let feedback = '';
@@ -81,13 +84,13 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
     if (!pendingId || id !== pendingId) return;
     clearPending();
     feedback = outcome === 'expired' ? '操作已过期，请重试。' :
-      outcome === 'unchanged' ? '大屏上的计时状态已变化。' : '';
+      outcome === 'unchanged' ? '电脑上的计时状态已变化，请查看当前时间。' : '';
     publish({ notice: feedback, pending: false });
   }
 
   const connection = connectTimerRemote({
     openSocket: () => new NativeWebSocket(endpoint, [], { headers: { Origin: link.origin } }),
-    isOnline: () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
+    isOnline: () => foreground,
     hello: () => paired ? { type: 'phone', key } : { type: 'pair', key: pair, phoneKey: key },
     receive(data) {
       if (!data || typeof data !== 'object') return;
@@ -98,11 +101,11 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
           break;
         case 'ready':
           paired = true;
-          waitForComputer(message.host ? '正在同步' : '大屏已断开', message.host ? '' : '等待大屏重新连接…');
+          waitForComputer(message.host ? '正在同步' : '电脑已断开', message.host ? '' : '等待电脑重新连接…');
           break;
         case 'peer':
-          waitForComputer(message.connected ? '正在同步' : '大屏已断开',
-            message.connected ? '' : '等待大屏重新连接…');
+          waitForComputer(message.connected ? '正在同步' : '电脑已断开',
+            message.connected ? '' : '等待电脑重新连接…');
           break;
         case 'state': {
           if (!validSnapshot(message.state)) return;
@@ -114,7 +117,7 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
           }
           acknowledge(message.ack, message.outcome);
           publish({
-            status: '大屏已连接',
+            status: '电脑已连接',
             online: true,
             notice: feedback,
             snapshot: message.state,
@@ -137,21 +140,27 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
     },
     disconnected(terminal, code) {
       if (!terminal) {
-        waitForComputer('连接中断', '正在重新连接大屏…');
+        waitForComputer('连接中断', '正在重新连接电脑…');
         return;
       }
       if (error === 'upgrade') {
         waitForComputer('版本不兼容', '请更新 App 或刷新大屏，再重新扫码。');
       } else {
         const status = error === 'expired' ? '二维码已失效' : code === 4001 ? '连接已替换' : '遥控已结束';
-        waitForComputer(status, '请在大屏上重新生成二维码。');
+        waitForComputer(status, '请在电脑重新生成二维码。');
       }
     },
   });
 
   const appState = AppState.addEventListener('change', state => {
-    if (state === 'active') connection.reconnect();
-    else if (state === 'background') connection.offline();
+    if (state === 'active') {
+      // Reconnect using the event even if the cached AppState has not caught up.
+      foreground = true;
+      connection.reconnect();
+    } else if (state === 'background') {
+      foreground = false;
+      connection.offline();
+    }
   });
 
   return {
@@ -165,7 +174,7 @@ export function startRemoteSession(link: URL, update: (view: RemoteView) => void
       }
       pendingId = id;
       pendingTimer = setTimeout(() => {
-        feedback = '上一条操作未确认，请以大屏时间为准。';
+        feedback = '上一条操作未确认，请以当前时间为准。';
         connection.reconnect();
       }, commandTimeoutMs);
       feedback = '';

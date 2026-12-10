@@ -9,7 +9,7 @@
     finished: ['时间到', '重新开始']
   };
   const $ = id => document.getElementById(id);
-  const buttons = { add: $('add'), subtract: $('subtract'), toggle: $('toggle') };
+  const buttons = { add: $('add'), subtract: $('subtract'), toggle: $('toggle'), cast: $('cast') };
   let credentials;
   let connection;
   let state;
@@ -74,6 +74,9 @@
     buttons.add.disabled = disabled;
     buttons.subtract.disabled = disabled || !state?.canSubtract;
     buttons.toggle.disabled = disabled || (!state?.durationMs && !remaining);
+    buttons.cast.disabled = disabled || state?.casting !== false;
+    buttons.cast.dataset.casting = String(state?.casting === true);
+    $('cast-label').textContent = state?.casting === true ? '已进入大屏模式' : '大屏模式';
     if (deadline !== undefined && remaining > 0 && clock === undefined) clock = setInterval(render, 200);
     if ((deadline === undefined || !remaining) && clock !== undefined) {
       clearInterval(clock);
@@ -90,6 +93,7 @@
     const connected = $('connection');
     connected.dataset.online = String(online);
     if (connected.textContent !== label) connected.textContent = label;
+    if (!detail && online && state?.casting === undefined) detail = '请更新电脑网页和遥控服务后使用大屏模式。';
     $('notice').hidden = !detail;
     $('notice').textContent = detail;
   }
@@ -133,6 +137,7 @@
   buttons.add.addEventListener('click', () => sendCommand('add'));
   buttons.subtract.addEventListener('click', () => sendCommand('subtract'));
   buttons.toggle.addEventListener('click', () => sendCommand(state?.phase === 'running' ? 'pause' : 'start'));
+  buttons.cast.addEventListener('click', () => sendCommand('cast'));
 
   if (!window.isSecureContext || !window.connectTimerRemote) {
     waitForComputer('连接不可用', '请联网后重新打开遥控页面。');
@@ -195,9 +200,9 @@
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && online) {
-      waitForComputer('正在同步');
-      connection.reconnect();
-    }
+    if (!document.hidden) connection.reconnect();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !document.hidden) connection.reconnect();
   });
 })();

@@ -15,8 +15,12 @@
 
     function send(message) {
       if (socket?.readyState !== WebSocket.OPEN) return false;
-      socket.send(JSON.stringify(message));
-      return true;
+      try {
+        socket.send(JSON.stringify(message));
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     function clockBounds() {
@@ -63,7 +67,12 @@
 
     function open() {
       if (stopped || !isOnline()) return;
-      socket = openSocket();
+      try {
+        socket = openSocket();
+      } catch {
+        loseConnection(false, 4000);
+        return;
+      }
       const current = socket;
       let sentAt;
       function timeout(ms) {

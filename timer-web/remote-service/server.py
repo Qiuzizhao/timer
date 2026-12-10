@@ -23,7 +23,7 @@ PROTOCOL_VERSION = 3
 COMMAND_TTL_MS = 4000
 KEY = re.compile(r"[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{32,64}")
 COMMAND_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
-COMMANDS = ("start", "pause", "add", "subtract")
+COMMANDS = ("start", "pause", "add", "subtract", "cast")
 PHASES = ("ready", "running", "paused", "finished")
 OUTCOMES = ("applied", "expired", "unchanged")
 MAX_TIME_MS = 2**53 - 1
@@ -198,6 +198,8 @@ class Relay:
                     "phase": snapshot["phase"], "remainingMs": times[0],
                     "durationMs": times[1], "canSubtract": snapshot["canSubtract"], "endsAtRelayMs": deadline,
                 }}
+                if type(snapshot.get("casting")) is bool:
+                    message["state"]["casting"] = snapshot["casting"]
                 if valid_id(data.get("ack")) and data.get("outcome") in OUTCOMES:
                     message["ack"] = data["ack"]
                     message["outcome"] = data["outcome"]
