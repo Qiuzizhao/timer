@@ -8,7 +8,7 @@
   "sourceCommit": "246aeb617ee9efd17bda361d5838510f83a0b3da",
   "archive": ".tmp/timer-ios-release-1.0.11/Timer-1.0.11-14.xcarchive",
   "ipa": "dist/ios/Timer-1.0.11-14.ipa",
-  "status": "WAITING_FOR_BETA_REVIEW",
+  "status": "APP_STORE_WAITING_FOR_REVIEW",
   "ipaSha256": "33c2f73d64d50027b11930f0303650d0b8137727a9e6890864a81d197e07a24a",
   "ipaSize": 17023276,
   "deliveryUuid": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
@@ -34,5 +34,29 @@
     "review_states": [
       "WAITING_FOR_REVIEW"
     ]
-  }
+  },
+  "appStore": {
+    "appId": "6784273609",
+    "version": "1.0.11",
+    "build": "14",
+    "buildId": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
+    "appStoreVersionId": "25b5a50b-6572-44f9-bffd-b2e7cddeea43",
+    "appStoreState": "WAITING_FOR_REVIEW",
+    "releaseType": "AFTER_APPROVAL",
+    "reviewSubmissionId": "3489ae82-fd05-48d7-a5e7-686c20e5786a",
+    "reviewState": "WAITING_FOR_REVIEW",
+    "submittedDate": "2026-12-11T08:02:13.256Z",
+    "items": [
+      {
+        "id": "MzQ4OWFlODItZmQwNS00OGQ3LWE1ZTctNjg2YzIwZTU3ODZhfDZ8ODk3NDYyNTY4",
+        "state": "READY_FOR_REVIEW",
+        "appStoreVersionId": "25b5a50b-6572-44f9-bffd-b2e7cddeea43"
+      }
+    ]
+  },
+  "ageRatingUpdate": {
+    "id": "5c28c4e5-c0da-4e0e-8c6e-c61886df1f26",
+    "socialMedia": false
+  },
+  "appStoreSubmittedAtShanghai": "2026-12-11T16:02:13.256000+08:00"
 }

@@ -6,7 +6,7 @@
 2. 遥控页简洁显示开始时间和预计结束时间，切回 App 后自动重连，返回本地计时器后保留配对。
 3. 优化备用提醒，计时过程中调整静音设置后同步更新通知声音。
 
-## 发布记录
+## TestFlight 提交记录
 
 - App Store Connect 应用为 `6784273609`，bundle 为 `com.qiuzizhao.timer`，team 为 `FAGAB6KML3`。
 - 本地归档、导出、分发签名、生产 APNs 权限和 Hermes Release 引擎校验通过。
@@ -19,3 +19,15 @@
 构建来源、产物哈希、归档和 IPA 路径见 [发布元数据](ios-1.0.11-14.json)。归档可再次导出。App Store 分发 IPA 需通过 TestFlight 或 App Store 安装。
 
 源码按发布技能规则将 iOS build 和 Android code 同步为 14，本次仅分发 iOS。Android 更新站继续使用已发布的 1.0.11（13），网站与后台没有重新部署。
+
+## App Store 正式审核
+
+2026 年 12 月 11 日 16:02（Asia/Shanghai），复用同一份 1.0.11（14）构建提交正式 App Store 审核，没有重新打包或上传。
+
+- 正式版本 ID 为 `25b5a50b-6572-44f9-bffd-b2e7cddeea43`，审核提交 ID 为 `3489ae82-fd05-48d7-a5e7-686c20e5786a`。
+- 正式版本和审核提交均为 `WAITING_FOR_REVIEW`。
+- 发布方式为 `AFTER_APPROVAL`，审核通过后自动发布。
+- 使用已确认的三条更新说明，沿用原有商店描述、支持地址、iPhone/iPad 截图和审核联系人。
+- Apple 提交校验要求补齐新增的社交媒体分级项；按照 Timer 不含社交媒体功能的实际情况，将新草稿的 `socialMedia` 设置为 `false`，其余原有分级声明保留。
+
+正式审核的实际状态保存在同一份发布元数据的 `appStore` 字段中。
