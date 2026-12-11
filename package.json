@@ -1,7 +1,7 @@
 {
   "name": "timer",
   "main": "expo-router/entry",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -10,7 +10,7 @@
     "test:timer": "node scripts/test-timer-port.mjs && node scripts/test-timer-sound.mjs && node scripts/test-timer-time.mjs && node scripts/test-timer-add-minute-voice.mjs && node scripts/test-timer-notifications.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test:updates": "node scripts/test-update-manifest.mjs"
+    "test:updates": "node scripts/test-update-manifest.mjs && node scripts/test-update-background.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

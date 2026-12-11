@@ -1,0 +1,13 @@
+{
+  "packageName": "com.qiuzizhao.timer",
+  "versionName": "1.0.10",
+  "versionCode": 12,
+  "apkUrl": "https://updates.qiuzizhao.com/timer/releases/Timer-1.0.10-12.apk",
+  "sha256": "dc30abe3a422afaef8b87c8a4a59d01e0723c9319fd232c5ea6369bed0acca5c",
+  "size": 44346138,
+  "notes": [
+    "发现新版后自动后台下载，下载完成再提示安装。",
+    "切换 App 后继续下载，重开后复用系统任务和已下载的安装包。",
+    "安装提示更紧凑，更新内容默认折叠，可点开查看。"
+  ]
+}

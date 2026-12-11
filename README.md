@@ -51,7 +51,7 @@ assets/              图标、启动图等资源
 
 ```sh
 bash scripts/build-android-local.sh
-python3 scripts/publish-android.py --apk dist/android/Timer-1.0.9-11-arm64.apk --note '更新说明'
+python3 scripts/publish-android.py --apk dist/android/Timer-1.0.10-12-arm64.apk --note '更新说明'
 ```
 
 构建环境、私有签名配置、版本接口和发布验证见 [安卓更新文档](docs/android-updates.md)。iOS 的 EAS 配置仍保留在 `eas.json`。
