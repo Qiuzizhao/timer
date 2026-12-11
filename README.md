@@ -45,18 +45,16 @@ scripts/             计时器逻辑 / 音效 / 加时语音测试脚本
 assets/              图标、启动图等资源
 ```
 
-## 构建与发布（EAS）
+## 安卓构建与发布
 
-项目使用 [EAS Build](https://docs.expo.dev/build/introduction/) 进行云端构建，配置见 `eas.json`：
+安卓使用 Timer 原有正式签名在本地打包，并通过 [应用下载站](https://updates.qiuzizhao.com/) 分发。App 启动和回到前台时会检查更新，主页底部支持手动检查，下载后由系统确认安装。
 
-- `preview`：内部测试，Android 产出 APK
-- `production`：生产构建，版本号自动递增
-- 应用标识：`com.qiuzizhao.timer`（iOS / Android 一致）
-
-```bash
-npx eas build --profile preview --platform android
-npx eas build --profile production --platform all
+```sh
+bash scripts/build-android-local.sh
+python3 scripts/publish-android.py --apk dist/android/Timer-1.0.9-11-arm64.apk --note '更新说明'
 ```
+
+构建环境、私有签名配置、版本接口和发布验证见 [安卓更新文档](docs/android-updates.md)。iOS 的 EAS 配置仍保留在 `eas.json`。
 
 ## 测试
 

@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { TimerProvider } from '@/src/features/daily/timer/TimerProvider';
 import { ThemeProvider } from '@/src/shared/theme';
+import { AndroidUpdates } from '@/src/updates/AndroidUpdates';
 
 export default function RootLayout() {
   return (
@@ -15,6 +16,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
             </Stack>
+            <AndroidUpdates />
           </TimerProvider>
           <StatusBar style="auto" />
         </NavigationThemeProvider>

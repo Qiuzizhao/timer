@@ -1,9 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { remoteRemainingMs, startRemoteSession, type RemoteView } from './remoteSession';
+import { remoteRemainingMs, type RemoteAction, type RemoteView } from './remoteSession';
 
 // Match the light and dark palettes in timer-web/remote/phone.css.
 const palette = {
@@ -26,8 +26,9 @@ const phaseLabels = {
   finished: ['时间到', '重新开始'],
 };
 
-export function RemoteControls({ link, onClose, onRescan }: {
-  link: URL;
+export function RemoteControls({ view, send, onClose, onRescan }: {
+  view: RemoteView;
+  send: (action: RemoteAction) => void;
   onClose: () => void;
   onRescan: () => void;
 }) {
@@ -38,19 +39,8 @@ export function RemoteControls({ link, onClose, onRescan }: {
   const dialSize = Math.max(0, Math.min(226, width - left - right - 32));
   // The Android camera dialog keeps the activity's dark status bar icons.
   const lightSystemBars = Platform.OS === 'android' || !dark;
-  const [view, setView] = useState<RemoteView>({ status: '正在连接', online: false, pending: false, notice: '' });
   const [, redraw] = useState(0);
-  const session = useRef<ReturnType<typeof startRemoteSession> | null>(null);
   const { snapshot, deadline } = view;
-
-  useEffect(() => {
-    const current = startRemoteSession(link, setView);
-    session.current = current;
-    return () => {
-      current.close();
-      session.current = null;
-    };
-  }, [link]);
 
   useEffect(() => {
     if (deadline === undefined) return;
@@ -108,20 +98,24 @@ export function RemoteControls({ link, onClose, onRescan }: {
             </Text>
             <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: colors.secondary }]}>{phase}</Text>
           </View>
+          <Text style={[styles.schedule, { color: colors.secondary }]}>
+            开始 <Text style={styles.clock}>{snapshot?.startClock?.slice(0, 5) ?? '--:--'}</Text>
+            {' · 预计结束 '}<Text style={styles.clock}>{snapshot?.endClock?.slice(0, 5) ?? '--:--'}</Text>
+          </Text>
           <View style={styles.actions}>
             <MinuteButton
               amount="−1"
               label="减少一分钟"
               colors={colors}
               disabled={disabled || !snapshot?.canSubtract}
-              onPress={() => session.current?.send('subtract')}
+              onPress={() => send('subtract')}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={action}
               accessibilityState={{ disabled: toggleDisabled }}
               disabled={toggleDisabled}
-              onPress={() => session.current?.send(running ? 'pause' : 'start')}
+              onPress={() => send(running ? 'pause' : 'start')}
               style={({ pressed }) => [styles.control, styles.toggle, { backgroundColor: colors.button },
                 toggleDisabled ? styles.disabled : pressed && styles.pressed]}
             >
@@ -133,7 +127,7 @@ export function RemoteControls({ link, onClose, onRescan }: {
               label="增加一分钟"
               colors={colors}
               disabled={disabled}
-              onPress={() => session.current?.send('add')}
+              onPress={() => send('add')}
             />
           </View>
           <Pressable
@@ -141,7 +135,7 @@ export function RemoteControls({ link, onClose, onRescan }: {
             accessibilityLabel={casting ? '已进入大屏模式' : '大屏模式'}
             accessibilityState={{ disabled: castDisabled }}
             disabled={castDisabled}
-            onPress={() => session.current?.send('cast')}
+            onPress={() => send('cast')}
             style={({ pressed }) => [styles.castAction, { backgroundColor: colors.face, borderColor: colors.border },
               castDisabled && !casting ? styles.disabled : pressed && styles.pressed]}
           >
@@ -238,7 +232,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 34,
-    marginBottom: 29,
+    marginBottom: 22,
     paddingHorizontal: 14,
     gap: 7,
   },
@@ -254,6 +248,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'], includeFontPadding: false,
   },
   timeWithHours: { fontSize: 37, lineHeight: 40, letterSpacing: -1.48 },
+  schedule: { marginBottom: 22, textAlign: 'center', fontSize: 13, lineHeight: 20, includeFontPadding: false },
+  clock: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: 8 },
   castAction: {
     marginTop: 8,

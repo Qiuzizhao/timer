@@ -52,7 +52,7 @@ h1 { margin: 0; color: var(--button); font-size: 18px; font-weight: 750; }
 }
 .connection::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .connection[data-online="true"] { background: var(--online-background); color: var(--online); }
-.display { display: grid; justify-items: center; margin: 34px 0 29px; }
+.display { display: grid; justify-items: center; margin: 34px 0 22px; }
 .dial {
   --progress: 0%;
   position: relative; isolation: isolate; width: min(100%, 226px); aspect-ratio: 1;
@@ -64,6 +64,10 @@ h1 { margin: 0; color: var(--button); font-size: 18px; font-weight: 750; }
 .caption { min-height: 1.2em; color: var(--secondary); font-size: 13px; font-weight: 500; }
 #time { font-size: 54px; line-height: 1.08; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 #time[data-hours="true"] { font-size: 37px; }
+.schedule { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 5px; margin: 0 0 22px; color: var(--secondary); font-size: 13px; line-height: 20px; }
+.schedule > div { display: flex; gap: 4px; }
+.schedule > div + div::before { content: "·"; margin-right: 1px; }
+.schedule dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .actions { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 8px; }
 .actions button {
   min-width: 0; min-height: 60px; padding: 7px 4px;

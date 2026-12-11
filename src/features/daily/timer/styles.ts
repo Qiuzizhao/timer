@@ -96,6 +96,12 @@ export const styles = StyleSheet.create({
     gap: spacing.md,
     marginTop: spacing.md,
   },
+  alarmNotice: {
+    color: colors.textSoft,
+    fontSize: 12,
+    marginTop: spacing.sm,
+    textAlign: 'center',
+  },
   infoCard: {
     flex: 1,
     gap: 4,

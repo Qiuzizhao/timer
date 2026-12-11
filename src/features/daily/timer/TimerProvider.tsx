@@ -1,12 +1,15 @@
 import { setAudioModeAsync, setIsAudioActiveAsync, useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { DEFAULT_TIMER_SOUND_ENABLED, getTimerActionSoundCue, shouldPlayTimerTick, type TimerActionSound, type TimerSoundCue } from './sound';
 import { createTimerStartSnapshot } from './time';
 import { cancelEndNotification, configureNotificationHandling, scheduleEndNotification } from './notifications';
-import { subtractMinuteTimerForeground, addMinuteTimerForeground, startTimerForeground, stopTimerForeground, updateTimerForeground } from './foreground';
+import {
+  addMinuteTimerForeground, canScheduleExactTimerAlarms, hasNativeTimerForeground, startTimerForeground,
+  stopTimerForeground, subtractMinuteTimerForeground, updateTimerForeground,
+} from './foreground';
 
 export const minutePresets = [3, 5, 8, 10];
 export const minuteMs = 60 * 1000;
@@ -24,6 +27,7 @@ type TimerContextValue = {
   startedAt: Date | null;
   endsAt: Date | null;
   soundEnabled: boolean;
+  exactAlarmAvailable: boolean;
   totalMs: number;
   applyPreset: (minutes: number) => void;
   start: () => void;
@@ -44,6 +48,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const [endsAt, setEndsAt] = useState<Date | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(DEFAULT_TIMER_SOUND_ENABLED);
+  const [exactAlarmAvailable, setExactAlarmAvailable] = useState(true);
   const promptPlayer = useAudioPlayer(require('../../../../assets/sounds/timer-prompt.wav'), { downloadFirst: true, keepAudioSessionActive: true });
   const tickPlayer = useAudioPlayer(require('../../../../assets/sounds/timer-tick.wav'), { downloadFirst: true, keepAudioSessionActive: true });
   const ringPlayer = useAudioPlayer(require('../../../../assets/sounds/timer-ring.wav'), { downloadFirst: true, keepAudioSessionActive: true });
@@ -116,6 +121,23 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, [configureAudioMode]);
 
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let mounted = true;
+    const refresh = async () => {
+      const available = await canScheduleExactTimerAlarms();
+      if (mounted) setExactAlarmAvailable(available);
+    };
+    void refresh();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh();
+    });
+    return () => {
+      mounted = false;
+      listener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     runningRef.current = running;
   }, [running]);
 
@@ -144,7 +166,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     if (!soundEnabled) return;
     // On Android the foreground service owns the audio so it keeps playing in
     // the background; only iOS/web play through expo-audio here.
-    if (Platform.OS === 'android') return;
+    if (hasNativeTimerForeground) return;
     const player = cue === 'tick'
       ? tickPlayer
       : cue === 'ring'
@@ -197,13 +219,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         playActionSound('finish');
       }
       setRunning(false);
-      stopTimerForeground();
       triggerHaptic('notificationSuccess');
-      // A live app rings itself; drop the delayed safety-net notification so
-      // it never double-fires.
-      void cancelEndNotification();
-      // The ring is audible content, so the capability is released after it.
-      scheduleBackgroundAudioRelease(RING_RELEASE_DELAY_MS);
+      if (!hasNativeTimerForeground) {
+        void cancelEndNotification();
+        scheduleBackgroundAudioRelease(RING_RELEASE_DELAY_MS);
+      }
     }
   }, [endsAt, now, playActionSound, running, scheduleBackgroundAudioRelease, triggerHaptic]);
 
@@ -243,7 +263,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }
     // Audible countdowns hold the audio background capability; a muted timer
     // stays foreground-only and leans on the scheduled notification instead.
-    if (soundEnabled) void activateBackgroundAudio();
+    if (soundEnabled && !hasNativeTimerForeground) void activateBackgroundAudio();
     playActionSound('start');
     const snapshot = createTimerStartSnapshot(base);
     const startDate = new Date(snapshot.startedAtMs);
@@ -253,7 +273,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     setRemainingMs(snapshot.remainingMs);
     setRunning(true);
     startTimerForeground(snapshot.endsAtMs, soundEnabled);
-    void scheduleEndNotification(new Date(snapshot.endsAtMs));
+    void scheduleEndNotification(new Date(snapshot.endsAtMs), soundEnabled);
   }, [activateBackgroundAudio, playActionSound, remainingMs, soundEnabled, totalMs, triggerHaptic]);
 
   const pause = useCallback(() => {
@@ -261,7 +281,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     if (endsAt) setRemainingMs(Math.max(endsAt.getTime() - Date.now(), 0));
     setRunning(false);
     stopTimerForeground();
-    void releaseBackgroundAudio();
+    if (!hasNativeTimerForeground) void releaseBackgroundAudio();
     void cancelEndNotification();
   }, [endsAt, releaseBackgroundAudio, triggerHaptic]);
 
@@ -273,7 +293,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     setStartedAt(null);
     setEndsAt(null);
     stopTimerForeground();
-    void releaseBackgroundAudio();
+    if (!hasNativeTimerForeground) void releaseBackgroundAudio();
     void cancelEndNotification();
   }, [releaseBackgroundAudio, totalMs, triggerHaptic]);
 
@@ -285,7 +305,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       setEndsAt(nextEnd);
       setRemainingMs(Math.max(nextEnd.getTime() - Date.now(), 0));
       addMinuteTimerForeground(nextEnd.getTime(), soundEnabled);
-      void scheduleEndNotification(nextEnd);
+      void scheduleEndNotification(nextEnd, soundEnabled);
       return;
     }
     setRemainingMs((value) => value + minuteMs);
@@ -303,7 +323,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       setEndsAt(nextEnd);
       setRemainingMs(Math.max(nextEnd.getTime() - currentTime, 0));
       subtractMinuteTimerForeground(nextEnd.getTime(), soundEnabled);
-      void scheduleEndNotification(nextEnd);
+      void scheduleEndNotification(nextEnd, soundEnabled);
       return;
     }
     setRemainingMs((value) => Math.max(value - minuteMs, 0));
@@ -313,14 +333,14 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     triggerHaptic('light');
     const next = !soundEnabled;
     setSoundEnabled(next);
-    if (Platform.OS === 'android' && running && endsAt) {
-      updateTimerForeground(endsAt.getTime(), next);
+    if (!running || !endsAt) {
+      if (hasNativeTimerForeground && !next) stopTimerForeground();
+      return;
     }
-    if (Platform.OS !== 'android' && running) {
-      // iOS/web: the capability must mirror whether the countdown is audible.
-      if (next) void activateBackgroundAudio();
-      else void releaseBackgroundAudio();
-    }
+    if (hasNativeTimerForeground) updateTimerForeground(endsAt.getTime(), next);
+    else if (next) void activateBackgroundAudio();
+    else void releaseBackgroundAudio();
+    void scheduleEndNotification(endsAt, next);
   }, [activateBackgroundAudio, endsAt, releaseBackgroundAudio, running, soundEnabled, triggerHaptic]);
 
   const value = useMemo<TimerContextValue>(() => ({
@@ -330,6 +350,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     startedAt,
     endsAt,
     soundEnabled,
+    exactAlarmAvailable,
     totalMs,
     applyPreset,
     start,
@@ -338,7 +359,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     addMinute,
     subtractMinute,
     toggleSound,
-  }), [subtractMinute, addMinute, applyPreset, durationInput, endsAt, pause, remainingMs, reset, running, soundEnabled, start, startedAt, toggleSound, totalMs]);
+  }), [subtractMinute, addMinute, applyPreset, durationInput, endsAt, exactAlarmAvailable, pause, remainingMs, reset, running, soundEnabled, start, startedAt, toggleSound, totalMs]);
 
   return <TimerContext.Provider value={value}>{children}</TimerContext.Provider>;
 }

@@ -17,6 +17,7 @@ import { colorWithAlpha } from '@/src/shared/utils';
 import { styles } from './styles';
 import { minutePresets, useTimer } from './TimerProvider';
 import { TimerRemoteButton } from './TimerRemote';
+import { androidInstalledVersion, checkForAppUpdates } from '@/src/updates/AndroidUpdates';
 
 export function TimerScreen({ onBack }: { onBack?: () => void }) {
   const themeColors = useThemeColors();
@@ -30,6 +31,7 @@ export function TimerScreen({ onBack }: { onBack?: () => void }) {
     startedAt,
     endsAt,
     soundEnabled,
+    exactAlarmAvailable,
     totalMs,
     applyPreset,
     start,
@@ -118,6 +120,9 @@ export function TimerScreen({ onBack }: { onBack?: () => void }) {
         <Info label="开始时间" value={startedAt ? formatClock(startedAt) : '--:--'} />
         <Info label="预计结束" value={endsAt ? formatClock(endsAt) : '--:--'} />
       </View>
+      {running && !exactAlarmAvailable && (
+        <Text style={styles.alarmNotice}>后台备用提醒可能延迟</Text>
+      )}
     </View>
   );
 
@@ -162,7 +167,15 @@ export function TimerScreen({ onBack }: { onBack?: () => void }) {
             {timer}
             {panel}
           </View>
-          {actions}
+          <View>
+            {actions}
+            {androidInstalledVersion && (
+              <Pressable accessibilityRole="button" accessibilityLabel="检查更新" onPress={checkForAppUpdates}
+                style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
+                <Text style={{ color: colors.textSoft, fontSize: 12 }}>v{androidInstalledVersion.versionName} · 检查更新</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       )}
     </ScreenShell>

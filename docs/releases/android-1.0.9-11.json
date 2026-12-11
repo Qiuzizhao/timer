@@ -1,0 +1,14 @@
+{
+  "packageName": "com.qiuzizhao.timer",
+  "versionName": "1.0.9",
+  "versionCode": 11,
+  "apkUrl": "https://updates.qiuzizhao.com/timer/releases/Timer-1.0.9-11.apk",
+  "sha256": "3628c4d537ac0ccdcc44011a53569b7ede3b649ee270c3902cdce294e6e0e7cf",
+  "size": 44344838,
+  "notes": [
+    "新增安卓应用内检查更新、下载进度和系统安装。",
+    "扫码遥控支持电脑大屏模式，切回 App 后自动重连。",
+    "手机遥控以单行显示开始和预计结束时间，与电脑同步。",
+    "修复后台结束铃声、静音备用提醒及返回主页后的遥控会话保留。"
+  ]
+}

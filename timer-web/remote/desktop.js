@@ -31,7 +31,8 @@
       if (!phoneOnline) return;
       const { deadline, ...state } = readTimer();
       const identity = JSON.stringify([
-        state.phase, deadline ?? state.remainingMs, state.durationMs, state.canSubtract, state.casting
+        state.phase, deadline ?? state.remainingMs, state.durationMs, state.canSubtract, state.casting,
+        state.startClock, state.endClock
       ]);
       if (!result && !force && identity === lastState) return;
       const now = state.phase === 'running' ? connection.relayTime() : null;

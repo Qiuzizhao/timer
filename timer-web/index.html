@@ -9,7 +9,7 @@
 <script src="./desktop-install.js" defer></script>
 <script src="./offline-cache.js" defer></script>
 <script src="./remote/connection.js?v=3.1" defer></script>
-<script src="./remote/desktop.js?v=3.2" defer></script>
+<script src="./remote/desktop.js?v=3.3" defer></script>
 <style>
   :root {
     --bg: #F8F9FA;
@@ -1185,6 +1185,9 @@
     return {
       deadline,
       remainingMs,
+      // Keep the desktop's wall clock even if the phone has a different time zone.
+      startClock: state.startedAt ? clock(state.startedAt) : undefined,
+      endClock: state.endsAt ? clock(state.endsAt) : undefined,
       durationMs: totalMs(),
       phase: state.running ? 'running' : state.endsAt ? (remainingMs > 0 ? 'paused' : 'finished') : 'ready',
       canSubtract: state.endsAt ? remainingMs > 0 : state.durationSeconds > secondsPerMinute,

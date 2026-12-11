@@ -2,14 +2,14 @@
   "expo": {
     "name": "Timer",
     "slug": "timer",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/images/timer-app-icon-20260625.png",
     "scheme": "timer",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "buildNumber": "8",
+      "buildNumber": "9",
       "bundleIdentifier": "com.qiuzizhao.timer",
       "supportsTablet": true,
       "infoPlist": {
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.qiuzizhao.timer",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/timer-app-icon-android-foreground.png"
@@ -71,7 +71,8 @@
         }
       ],
       "./plugins/with-ios-scene-lifecycle",
-      "./plugins/with-timer-foreground-service"
+      "./plugins/with-timer-foreground-service",
+      "./plugins/with-android-updates"
     ],
     "experiments": {
       "typedRoutes": true

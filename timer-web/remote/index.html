@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f8f9fa">
   <title>手机遥控 · 静坐计时器</title>
-  <link rel="stylesheet" href="./phone.css?v=3.1">
+  <link rel="stylesheet" href="./phone.css?v=3.4">
   <script src="./connection.js?v=3.1" defer></script>
-  <script src="./phone.js?v=3.2" defer></script>
+  <script src="./phone.js?v=3.4" defer></script>
 </head>
 <body>
   <main class="remote-screen" aria-label="静坐计时器手机遥控">
@@ -23,6 +23,10 @@
         <span id="phase" class="caption" role="status"></span>
       </div>
     </div>
+    <dl class="schedule">
+      <div><dt>开始</dt><dd id="start-clock">--:--</dd></div>
+      <div><dt>预计结束</dt><dd id="end-clock">--:--</dd></div>
+    </dl>
     <div class="actions" role="group" aria-label="倒计时控制">
       <button type="button" id="subtract" class="adjust" aria-label="减少一分钟" disabled>
         <span aria-hidden="true">−1</span><span aria-hidden="true">分钟</span>

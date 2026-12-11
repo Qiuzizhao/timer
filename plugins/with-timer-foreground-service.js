@@ -18,11 +18,14 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import expo.modules.notifications.service.NotificationsService
 
 /**
  * Foreground service that keeps the app process alive and plays the timer's
@@ -42,9 +45,13 @@ class TimerForegroundService : Service() {
     const val EXTRA_SOUND = "soundEnabled"
   }
 
+  private val audioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ALARM)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    .build()
   private lateinit var soundPool: SoundPool
+  private var ringPlayer: MediaPlayer? = null
   private var tickSound = 0
-  private var ringSound = 0
   private var promptSound = 0
   private var subtractMinuteSound = 0
   private var addMinuteSound = 0
@@ -60,10 +67,7 @@ class TimerForegroundService : Service() {
       if (!running) return
       val remaining = endsAt - System.currentTimeMillis()
       if (remaining <= 0) {
-        running = false
-        if (soundEnabled) play(ringSound)
-        handler.removeCallbacks(this)
-        stopSelf()
+        finishTimer()
         return
       }
       if (soundEnabled && System.currentTimeMillis() >= tickSuppressedUntil) play(tickSound)
@@ -71,16 +75,18 @@ class TimerForegroundService : Service() {
     }
   }
 
+  private val finishRunnable = Runnable {
+    if (running) {
+      if (endsAt <= System.currentTimeMillis()) finishTimer()
+      else scheduleFinish()
+    }
+  }
+
   override fun onCreate() {
     super.onCreate()
     createChannel()
-    val attributes = AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_ALARM)
-      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-      .build()
-    soundPool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attributes).build()
+    soundPool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(audioAttributes).build()
     tickSound = soundPool.load(this, R.raw.timer_tick, 1)
-    ringSound = soundPool.load(this, R.raw.timer_ring, 1)
     promptSound = soundPool.load(this, R.raw.timer_prompt, 1)
     subtractMinuteSound = soundPool.load(this, R.raw.timer_subtract_minute_voice, 1)
     addMinuteSound = soundPool.load(this, R.raw.timer_add_minute_voice, 1)
@@ -90,28 +96,36 @@ class TimerForegroundService : Service() {
     when (intent?.action) {
       ACTION_STOP -> stopTimer()
       ACTION_START -> {
+        releaseRing()
         endsAt = intent.getLongExtra(EXTRA_ENDS_AT, System.currentTimeMillis() + 1000)
         soundEnabled = intent.getBooleanExtra(EXTRA_SOUND, true)
         startForeground(NOTIFICATION_ID, buildNotification())
         running = true
+        tickSuppressedUntil = 0L
         handler.removeCallbacks(tickRunnable)
         if (soundEnabled) play(promptSound)
         handler.postDelayed(tickRunnable, 1000L)
+        scheduleFinish()
       }
-      ACTION_UPDATE -> {
+      ACTION_UPDATE, ACTION_ADD_MINUTE, ACTION_SUBTRACT_MINUTE -> {
         endsAt = intent.getLongExtra(EXTRA_ENDS_AT, endsAt)
         soundEnabled = intent.getBooleanExtra(EXTRA_SOUND, soundEnabled)
-      }
-      ACTION_ADD_MINUTE -> {
-        endsAt = intent.getLongExtra(EXTRA_ENDS_AT, endsAt)
-        soundEnabled = intent.getBooleanExtra(EXTRA_SOUND, soundEnabled)
-        if (soundEnabled) play(addMinuteSound)
-      }
-      ACTION_SUBTRACT_MINUTE -> {
-        endsAt = intent.getLongExtra(EXTRA_ENDS_AT, endsAt)
-        soundEnabled = intent.getBooleanExtra(EXTRA_SOUND, soundEnabled)
-        tickSuppressedUntil = System.currentTimeMillis() + 2200L
-        if (soundEnabled) play(subtractMinuteSound)
+        if (!running) {
+          if (endsAt <= System.currentTimeMillis()) {
+            if (ringPlayer == null || !soundEnabled) stopSelf()
+            return START_NOT_STICKY
+          }
+          releaseRing()
+          startForeground(NOTIFICATION_ID, buildNotification())
+          running = true
+          handler.postDelayed(tickRunnable, 1000L)
+        }
+        if (intent.action == ACTION_ADD_MINUTE && soundEnabled) play(addMinuteSound)
+        if (intent.action == ACTION_SUBTRACT_MINUTE) {
+          tickSuppressedUntil = System.currentTimeMillis() + 2200L
+          if (soundEnabled) play(subtractMinuteSound)
+        }
+        scheduleFinish()
       }
       else -> {
         if (!running) startForeground(NOTIFICATION_ID, buildNotification())
@@ -125,7 +139,9 @@ class TimerForegroundService : Service() {
   override fun onDestroy() {
     running = false
     handler.removeCallbacks(tickRunnable)
-    if (soundPool != null) soundPool.release()
+    handler.removeCallbacks(finishRunnable)
+    releaseRing()
+    soundPool.release()
     stopForeground(true)
     super.onDestroy()
   }
@@ -133,8 +149,54 @@ class TimerForegroundService : Service() {
   private fun stopTimer() {
     running = false
     handler.removeCallbacks(tickRunnable)
+    handler.removeCallbacks(finishRunnable)
     stopForeground(true)
     stopSelf()
+  }
+
+  private fun scheduleFinish() {
+    handler.removeCallbacks(finishRunnable)
+    handler.postDelayed(finishRunnable, (endsAt - System.currentTimeMillis()).coerceAtLeast(0L))
+  }
+
+  private fun finishTimer() {
+    running = false
+    handler.removeCallbacks(tickRunnable)
+    handler.removeCallbacks(finishRunnable)
+    if (!soundEnabled) {
+      stopSelf()
+      return
+    }
+
+    try {
+      val player = MediaPlayer.create(this, R.raw.timer_ring, audioAttributes, AudioManager.AUDIO_SESSION_ID_GENERATE)
+      if (player == null) {
+        stopSelf()
+        return
+      }
+      ringPlayer = player
+      player.setOnCompletionListener { if (ringPlayer === it) stopSelf() }
+      player.setOnErrorListener { failedPlayer, _, _ ->
+        if (ringPlayer === failedPlayer) stopSelf()
+        true
+      }
+      player.start()
+    } catch (failure: RuntimeException) {
+      android.util.Log.w("TimerForegroundService", "Unable to play the finish alert", failure)
+      stopSelf()
+      return
+    }
+    try {
+      NotificationsService.removeScheduledNotification(this, "timer-end-\${endsAt}")
+    } catch (failure: RuntimeException) {
+      android.util.Log.w("TimerForegroundService", "Unable to cancel the backup alert", failure)
+    }
+  }
+
+  private fun releaseRing() {
+    val player = ringPlayer
+    ringPlayer = null
+    player?.release()
   }
 
   private fun play(soundId: Int) {
@@ -176,8 +238,10 @@ class TimerForegroundService : Service() {
 
 const MODULE_KT = `package ${PACKAGE}
 
+import android.app.AlarmManager
 import android.content.Intent
 import android.os.Build
+import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
@@ -186,6 +250,12 @@ class TimerForegroundModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
   override fun getName() = "TimerForeground"
+
+  @ReactMethod
+  fun canScheduleExactAlarms(promise: Promise) {
+    val alarmManager = reactApplicationContext.getSystemService(AlarmManager::class.java)
+    promise.resolve(Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager?.canScheduleExactAlarms() == true)
+  }
 
   @ReactMethod
   fun start(endsAt: Double, soundEnabled: Boolean) {
@@ -258,14 +328,19 @@ function withServiceManifest(config) {
   return withAndroidManifest(config, (cfg) => {
     const manifest = cfg.modResults.manifest;
     const permissions = manifest['uses-permission'] || [];
-    const addPermission = (name) => {
+    const addPermission = (name, maxSdkVersion) => {
       if (!permissions.some((p) => p.$['android:name'] === name)) {
-        permissions.push({ $: { 'android:name': name } });
+        const attributes = { 'android:name': name };
+        if (maxSdkVersion) attributes['android:maxSdkVersion'] = String(maxSdkVersion);
+        permissions.push({ $: attributes });
       }
     };
     addPermission('android.permission.FOREGROUND_SERVICE');
     addPermission('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK');
     addPermission('android.permission.POST_NOTIFICATIONS');
+    // This app's primary function is a precise timer. API 31–32 use the older permission.
+    addPermission('android.permission.SCHEDULE_EXACT_ALARM', 32);
+    addPermission('android.permission.USE_EXACT_ALARM');
     manifest['uses-permission'] = permissions;
 
     const application = manifest.application && manifest.application[0];

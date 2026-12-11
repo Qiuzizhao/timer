@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc"><meta name="description" content="下载最新 Android 应用安装包。">
+  <title>应用下载 · Qiuzizhao</title>
+  <link rel="icon" href="/assets/issue-icon.png"><link rel="stylesheet" href="/assets/site.css?v=20261104-7">
+  <script type="module" src="/assets/site.js?v=20261104-7"></script>
+  <link rel="stylesheet" href="/assets/todo-download.css?v=20261104-14">
+  <script type="module" src="/assets/todo-download.js?v=20261104-14"></script>
+  <link rel="stylesheet" href="/assets/worklog-download.css?v=20261205-17">
+  <script type="module" src="/assets/worklog-download.js?v=20261205-17"></script>
+  <script type="module" src="/assets/timer-download.js?v=1.0.9"></script>
+</head>
+<body>
+  <main class="wrap" id="apps">
+    <h1>应用下载</h1>
+    <article class="app-card" aria-labelledby="todo-title" data-app="todo">
+      <img class="app-icon" src="/assets/todo-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="todo-title">ToDo <span class="platform">Android</span></h2><p class="app-description">记录工作与生活待办，管理子任务、日历和 AI 计划。</p><p data-update="download-version">正在获取版本…</p></div>
+      <a data-update="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-update="download-label">加载中…</span></a>
+      <div data-update="release-status" class="status" role="status" aria-live="polite" hidden></div>
+      <button data-update="retry" class="retry" hidden>重试</button>
+      <details class="release-notes" data-update="notes" hidden><summary>更新说明</summary><ul></ul></details>
+    </article>
+    <article class="app-card" aria-labelledby="worklog-title" data-app="worklog">
+      <img class="app-icon" src="/assets/worklog-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="worklog-title">工作日志 <span class="platform">Android</span></h2><p class="app-description">记录工作日志和照片，支持搜索、同步与 AI 整理。</p><p data-update="download-version">正在获取版本…</p></div>
+      <a data-update="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-update="download-label">加载中…</span></a>
+      <div data-update="release-status" class="status" role="status" aria-live="polite" hidden></div>
+      <button data-update="retry" class="retry" hidden>重试</button>
+      <details class="release-notes" data-update="notes" hidden><summary>更新说明</summary><ul></ul></details>
+    </article>
+    <article class="app-card" data-app="issue" aria-labelledby="issue-title">
+      <img class="app-icon" src="/assets/issue-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="issue-title">Issue <span class="platform">Android</span></h2><p class="app-description">记录问题与任务，按项目跟进处理进度。</p><p id="download-version">正在获取版本…</p></div>
+      <a id="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="download-label">加载中…</span></a>
+      <div id="release-status" class="status" role="status" aria-live="polite" hidden></div>
+      <button id="retry" class="retry" hidden>重试</button>
+    </article>
+    <article class="app-card" data-app="booky" aria-labelledby="booky-title">
+      <img class="app-icon" src="/assets/booky-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="booky-title">Booky <span class="platform">Android</span></h2><p class="app-description">记录收支、管理预算，查看报表与 AI 分析。</p><p data-role="version">正在获取版本…</p></div>
+      <a data-role="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-role="label">加载中…</span></a>
+      <div data-role="status" class="status" role="status" aria-live="polite" hidden></div>
+      <button data-role="retry" class="retry" hidden>重试</button>
+    </article>
+    <article class="app-card" data-app="notes" aria-labelledby="notes-title">
+      <img class="app-icon" src="/assets/notes-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="notes-title">简笔 <span class="platform">Android</span></h2><p class="app-description">记录想法、分类整理，支持离线保存与手动同步。</p><p data-role="version">正在获取版本…</p></div>
+      <a data-role="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-role="label">加载中…</span></a>
+      <div data-role="status" class="status" role="status" aria-live="polite" hidden></div>
+      <button data-role="retry" class="retry" hidden>重试</button>
+    </article>
+    <article class="app-card" aria-labelledby="timer-title" data-app="timer">
+      <img class="app-icon" src="/assets/timer-icon.png" alt="" width="64" height="64">
+      <div class="app-info"><h2 id="timer-title">Timer <span class="platform">Android</span></h2><p class="app-description">静坐倒计时、后台提醒，扫码遥控电脑大屏。</p><p data-update="download-version">正在获取版本…</p></div>
+      <a data-update="download" class="download-button disabled" aria-disabled="true"><svg class="download-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-update="download-label">加载中…</span></a>
+      <div data-update="release-status" class="status" role="status" aria-live="polite" hidden></div>
+      <button data-update="retry" class="retry" hidden>重试</button>
+      <details class="release-notes" data-update="notes" hidden><summary>更新说明</summary><ul></ul></details>
+    </article>
+  </main>
+  <noscript><p class="wrap">请启用 JavaScript 以获取最新安装包。</p></noscript>
+</body>
+</html>

@@ -73,6 +73,7 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
             }, "ack": command["id"], "outcome": "applied"}
             if action == "cast":
                 snapshot["state"]["casting"] = True
+                snapshot["state"].update(startClock="23:58:30", endClock="00:03:30")
             await host.send_json(snapshot)
             self.assertEqual(await phone.receive_json(timeout=2), snapshot)
 
@@ -171,9 +172,16 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         state = {"phase": "running", "remainingMs": 5000, "durationMs": 5000, "canSubtract": True}
         await host.send_json({"type": "state", "state": state})
         state["endsAtRelayMs"] = clock_ms() + 5000
+        state.update(startClock="09:00:00", endClock="09:00:05")
         snapshot = {"type": "state", "state": state}
         await host.send_json(snapshot)
         self.assertEqual(await phone.receive_json(timeout=2), snapshot)
+
+        for start, end in (("24:00:00", "09:00:60"), ("08:60:00", 123)):
+            state.update(startClock=start, endClock=end)
+            await host.send_json(snapshot)
+            received = await phone.receive_json(timeout=2)
+            self.assertEqual(received["state"], {k: v for k, v in state.items() if k not in ("startClock", "endClock")})
 
     async def test_incompatible_clients_are_asked_to_upgrade(self):
         socket = await self.connect({"type": "create", "version": 1})

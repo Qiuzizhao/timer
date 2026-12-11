@@ -175,6 +175,8 @@
           return;
         }
         state = message.state;
+        $('start-clock').textContent = state.startClock?.slice(0, 5) ?? '--:--';
+        $('end-clock').textContent = state.endClock?.slice(0, 5) ?? '--:--';
         deadline = now === null ? undefined : performance.now() + state.endsAtRelayMs - now;
         receiveResult(message.ack, message.outcome);
         online = true;

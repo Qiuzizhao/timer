@@ -1,101 +1,101 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-/**
- * Local-notification helper for the timer's "time's up" alert.
- *
- * Why: iOS keeps the JS timer alive in the background via an active audio
- * session (`UIBackgroundModes: audio`), but Android has no equivalent, so a
- * backgrounded/killed app would never ring. A system-scheduled local
- * notification is delivered by the OS at the target time regardless of whether
- * the JS process is alive, which is how we get iOS-parity on Android.
- *
- * Behaviour:
- * - Foreground: the in-app ring already fires from `TimerProvider`, so the
- *   notification is suppressed here (no banner / no sound) to avoid a double
- *   alert.
- * - Background/terminated: the OS delivers the notification with a sound.
- */
+import { hasNativeTimerForeground } from './foreground';
 
 const TIMER_CHANNEL_ID = 'timer';
-const END_NOTIFICATION_ID = 'timer-end';
-
-/**
- * Delay added to the completion time before the system notification fires.
- * When the app is alive the JS completion handler runs at `endsAt` (within one
- * 100ms tick) and cancels this pending notification before it fires, so we get
- * a single in-app ring. If the app is dead, the notification still fires a
- * moment later as the safety net. Either way there is no double-ding.
- */
-const END_NOTIFICATION_DELAY_MS = 400;
+const SILENT_TIMER_CHANNEL_ID = 'timer-silent';
+const LEGACY_END_NOTIFICATION_ID = 'timer-end';
+const END_NOTIFICATION_PREFIX = 'timer-end-';
+// Let the live timer alert first. The Android service cancels its own backup only after playback starts.
+const END_NOTIFICATION_DELAY_MS = Platform.OS === 'android' ? 1500 : 400;
 
 let handlerConfigured = false;
+let channelsReady = Promise.resolve();
+let permissionRequest: Promise<boolean> | undefined;
 let notificationRevision = 0;
 let notificationQueue = Promise.resolve();
+let scheduledEndId: string | undefined;
+let clearedPreviousSchedules = false;
 
-/** Register the foreground notification handler and the Android channel. */
 export function configureNotificationHandling() {
   if (Platform.OS === 'web' || handlerConfigured) return;
   handlerConfigured = true;
 
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      // Foreground: the app renders its own completion state + ring. Suppress
-      // the notification so we never double-alert while the app is in front.
-      shouldShowBanner: false,
-      shouldShowList: false,
-      shouldPlaySound: false,
+      // If the Android service didn't cancel this backup, allow it to alert.
+      shouldShowBanner: hasNativeTimerForeground,
+      shouldShowList: hasNativeTimerForeground,
+      shouldPlaySound: hasNativeTimerForeground,
       shouldSetBadge: false,
     }),
   });
 
-  void (async () => {
-    try {
-      await Notifications.setNotificationChannelAsync(TIMER_CHANNEL_ID, {
+  if (Platform.OS === 'android') {
+    channelsReady = Promise.all([
+      Notifications.setNotificationChannelAsync(TIMER_CHANNEL_ID, {
         name: '计时器',
         importance: Notifications.AndroidImportance.HIGH,
         sound: 'default',
         vibrationPattern: [0, 250, 250, 250],
         enableVibrate: true,
-      });
-    } catch {
-      // Channel creation is best-effort; ignore failures (e.g. on web).
-    }
-  })();
+      }),
+      // Android channel audio persists independently of each notification's sound option.
+      Notifications.setNotificationChannelAsync(SILENT_TIMER_CHANNEL_ID, {
+        name: '计时器（静音）',
+        importance: Notifications.AndroidImportance.DEFAULT,
+        sound: null,
+        enableVibrate: false,
+      }),
+    ]).then(() => undefined).catch(() => undefined);
+  }
 }
 
-/** Request notification permission if not already granted. Returns granted. */
-export async function ensureNotificationPermissions(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  try {
-    const current = await Notifications.getPermissionsAsync();
-    if (current.granted) return true;
-    if (!current.canAskAgain) return false;
-    const requested = await Notifications.requestPermissionsAsync();
-    return requested.granted;
-  } catch {
-    return false;
-  }
+async function requestNotificationPermissions() {
+  await channelsReady;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
+function ensureNotificationPermissions() {
+  permissionRequest ??= requestNotificationPermissions().catch(() => false).finally(() => {
+    permissionRequest = undefined;
+  });
+  return permissionRequest;
 }
 
 async function cancelScheduledEnd() {
   try {
-    await Notifications.cancelScheduledNotificationAsync(END_NOTIFICATION_ID);
+    if (!clearedPreviousSchedules) {
+      // Clear timer reminders left by a previous app process when a new timer takes over.
+      const requests = await Notifications.getAllScheduledNotificationsAsync();
+      for (const { identifier } of requests) {
+        if (identifier === LEGACY_END_NOTIFICATION_ID || identifier.startsWith(END_NOTIFICATION_PREFIX)) {
+          await Notifications.cancelScheduledNotificationAsync(identifier);
+        }
+      }
+      clearedPreviousSchedules = true;
+    }
+    if (scheduledEndId) {
+      await Notifications.cancelScheduledNotificationAsync(scheduledEndId);
+      scheduledEndId = undefined;
+    }
   } catch {
-    // Nothing to cancel.
+    // A later update can retry the cancellation.
   }
 }
 
-/** Cancel the pending "time's up" notification, if any. */
-export async function cancelEndNotification(): Promise<void> {
+export async function cancelEndNotification() {
   if (Platform.OS === 'web') return;
   ++notificationRevision;
   notificationQueue = notificationQueue.then(cancelScheduledEnd);
   await notificationQueue;
 }
 
-/** Schedule the system reminder for the current countdown deadline. */
-export async function scheduleEndNotification(endsAt: Date): Promise<void> {
+export async function scheduleEndNotification(endsAt: Date, soundEnabled: boolean) {
   if (Platform.OS === 'web') return;
   const revision = ++notificationRevision;
   // Serialize native writes, but let pause/reset cancel while permission is pending.
@@ -105,21 +105,23 @@ export async function scheduleEndNotification(endsAt: Date): Promise<void> {
   notificationQueue = notificationQueue.then(async () => {
     if (revision !== notificationRevision || Date.now() >= endsAt.getTime()) return;
     try {
+      // The deadline in the identifier keeps an old service from cancelling a new timer's reminder.
+      scheduledEndId = END_NOTIFICATION_PREFIX + endsAt.getTime();
       await Notifications.scheduleNotificationAsync({
-        identifier: END_NOTIFICATION_ID,
+        identifier: scheduledEndId,
         content: {
           title: '计时结束',
           body: '计时器时间到了',
-          sound: 'default',
+          sound: soundEnabled ? 'default' : false,
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date: new Date(endsAt.getTime() + END_NOTIFICATION_DELAY_MS),
-          channelId: TIMER_CHANNEL_ID,
+          channelId: soundEnabled ? TIMER_CHANNEL_ID : SILENT_TIMER_CHANNEL_ID,
         },
       });
     } catch {
-      // The live timer still handles the alarm if scheduling fails.
+      // The live timer can still alert if scheduling fails.
     }
   });
   await notificationQueue;

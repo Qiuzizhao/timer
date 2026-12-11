@@ -5,6 +5,17 @@ import { NativeModules, Platform } from 'react-native';
 // audible when the app is backgrounded. iOS uses the audio background mode.
 const { TimerForeground } = NativeModules;
 
+export const hasNativeTimerForeground = Platform.OS === 'android' && !!TimerForeground;
+
+export async function canScheduleExactTimerAlarms(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    return await TimerForeground?.canScheduleExactAlarms?.() ?? false;
+  } catch {
+    return false;
+  }
+}
+
 export function startTimerForeground(endsAt: number, soundEnabled: boolean) {
   if (Platform.OS !== 'android' || !TimerForeground) return;
   try {

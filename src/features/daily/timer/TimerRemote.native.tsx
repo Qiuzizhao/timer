@@ -7,39 +7,68 @@ import { Header, IconButton, Screen } from '@/src/shared/components';
 import { colors, radius, spacing } from '@/src/shared/theme';
 import { RemoteControls } from './RemoteControls';
 import { parseTimerRemoteLink } from './remoteLink';
+import { startRemoteSession, type RemoteView } from './remoteSession';
+
+const connectingView: RemoteView = { status: '正在连接', online: false, pending: false, notice: '' };
 
 export function TimerRemoteButton() {
   const [open, setOpen] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [remoteLink, setRemoteLink] = useState<URL | null>(null);
+  const [view, setView] = useState(connectingView);
+  const session = useRef<ReturnType<typeof startRemoteSession> | null>(null);
+
+  useEffect(() => {
+    if (!remoteLink) return;
+    const current = startRemoteSession(remoteLink, setView);
+    session.current = current;
+    return () => {
+      current.close();
+      session.current = null;
+    };
+  }, [remoteLink]);
+
+  function close() {
+    setOpen(false);
+    setScanning(false);
+  }
+
+  function pair(link: URL) {
+    if (remoteLink?.href !== link.href) {
+      setView(connectingView);
+      setRemoteLink(link);
+    }
+    setScanning(false);
+  }
 
   return (
     <>
       <IconButton name="scan-outline" label="扫码遥控" transparent onPress={() => setOpen(true)} />
-      {open && <TimerRemoteModal onClose={() => setOpen(false)} />}
+      {open && (
+        <Modal animationType="slide" onRequestClose={close} statusBarTranslucent>
+          <SafeAreaProvider>
+            {remoteLink && !scanning ? (
+              <RemoteControls
+                view={view}
+                send={(action) => session.current?.send(action)}
+                onClose={close}
+                onRescan={() => setScanning(true)}
+              />
+            ) : (
+              <Screen>
+                <Header
+                  title="扫码遥控"
+                  action={<IconButton name="close" label="关闭扫码遥控" transparent onPress={close} />}
+                />
+                <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.fill}>
+                  <Scanner onScan={pair} />
+                </SafeAreaView>
+              </Screen>
+            )}
+          </SafeAreaProvider>
+        </Modal>
+      )}
     </>
-  );
-}
-
-function TimerRemoteModal({ onClose }: { onClose: () => void }) {
-  const [remoteLink, setRemoteLink] = useState<URL | null>(null);
-
-  return (
-    <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <SafeAreaProvider>
-        {remoteLink ? (
-          <RemoteControls link={remoteLink} onClose={onClose} onRescan={() => setRemoteLink(null)} />
-        ) : (
-          <Screen>
-            <Header
-              title="扫码遥控"
-              action={<IconButton name="close" label="关闭扫码遥控" transparent onPress={onClose} />}
-            />
-            <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.fill}>
-              <Scanner onScan={setRemoteLink} />
-            </SafeAreaView>
-          </Screen>
-        )}
-      </SafeAreaProvider>
-    </Modal>
   );
 }
 

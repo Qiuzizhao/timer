@@ -12,6 +12,8 @@ type TimerSnapshot = {
   durationMs: number;
   canSubtract: boolean;
   casting?: boolean;
+  startClock?: string;
+  endClock?: string;
   endsAtRelayMs: number | null;
 };
 
@@ -39,9 +41,12 @@ function validSnapshot(value: unknown): value is TimerSnapshot {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<TimerSnapshot>;
   const validMs = (ms: unknown) => typeof ms === 'number' && Number.isSafeInteger(ms) && ms >= 0;
+  const validClock = (clock: unknown) => clock === undefined ||
+    (typeof clock === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(clock));
   return !!state.phase && ['ready', 'running', 'paused', 'finished'].includes(state.phase) &&
     validMs(state.remainingMs) && validMs(state.durationMs) && typeof state.canSubtract === 'boolean' &&
     (state.casting === undefined || typeof state.casting === 'boolean') &&
+    validClock(state.startClock) && validClock(state.endClock) &&
     (state.phase === 'running' ? validMs(state.endsAtRelayMs) : state.endsAtRelayMs === null);
 }
 

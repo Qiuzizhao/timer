@@ -23,6 +23,7 @@ PROTOCOL_VERSION = 3
 COMMAND_TTL_MS = 4000
 KEY = re.compile(r"[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{32,64}")
 COMMAND_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
+CLOCK = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]")
 COMMANDS = ("start", "pause", "add", "subtract", "cast")
 PHASES = ("ready", "running", "paused", "finished")
 OUTCOMES = ("applied", "expired", "unchanged")
@@ -200,6 +201,10 @@ class Relay:
                 }}
                 if type(snapshot.get("casting")) is bool:
                     message["state"]["casting"] = snapshot["casting"]
+                for field in ("startClock", "endClock"):
+                    value = snapshot.get(field)
+                    if isinstance(value, str) and CLOCK.fullmatch(value):
+                        message["state"][field] = value
                 if valid_id(data.get("ack")) and data.get("outcome") in OUTCOMES:
                     message["ack"] = data["ack"]
                     message["outcome"] = data["outcome"]
