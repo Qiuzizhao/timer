@@ -1,0 +1,11 @@
+{
+  "packageName": "com.qiuzizhao.timer",
+  "versionName": "1.0.11",
+  "versionCode": 13,
+  "apkUrl": "https://updates.qiuzizhao.com/timer/releases/Timer-1.0.11-13.apk",
+  "sha256": "fadfbc7b14534bd89a7730f4a34ec57f88096c1b32dc76a1228246b6718331b1",
+  "size": 44346134,
+  "notes": [
+    "更新提示文案由“安装包已下载”调整为“更新已下载”。"
+  ]
+}

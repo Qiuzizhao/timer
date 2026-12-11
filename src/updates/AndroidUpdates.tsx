@@ -149,7 +149,7 @@ export function AndroidUpdates() {
     <Modal transparent visible={visible} animationType="fade" onRequestClose={dismiss}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>{phase === 'ready' ? '安装包已下载' : phase === 'downloading' ? '正在后台下载' : '下载未完成'}</Text>
+          <Text style={styles.title}>{phase === 'ready' ? '更新已下载' : phase === 'downloading' ? '正在后台下载' : '下载未完成'}</Text>
           <Text style={styles.subtitle}>v{update.versionName} · {(update.size / 1024 / 1024).toFixed(1)} MB</Text>
           {phase === 'downloading' && (
             <View style={styles.progress}>

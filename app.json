@@ -2,7 +2,7 @@
   "expo": {
     "name": "Timer",
     "slug": "timer",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "orientation": "portrait",
     "icon": "./assets/images/timer-app-icon-20260625.png",
     "scheme": "timer",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.qiuzizhao.timer",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/timer-app-icon-android-foreground.png"
