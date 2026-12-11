@@ -1,0 +1,38 @@
+{
+  "version": "1.0.11",
+  "build": "14",
+  "androidSourceCode": 14,
+  "bundle": "com.qiuzizhao.timer",
+  "team": "FAGAB6KML3",
+  "appStoreConnectId": "6784273609",
+  "sourceCommit": "246aeb617ee9efd17bda361d5838510f83a0b3da",
+  "archive": ".tmp/timer-ios-release-1.0.11/Timer-1.0.11-14.xcarchive",
+  "ipa": "dist/ios/Timer-1.0.11-14.ipa",
+  "status": "WAITING_FOR_BETA_REVIEW",
+  "ipaSha256": "33c2f73d64d50027b11930f0303650d0b8137727a9e6890864a81d197e07a24a",
+  "ipaSize": 17023276,
+  "deliveryUuid": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
+  "publicTestFlightLink": "https://testflight.apple.com/join/dbZcpZgs",
+  "groupId": "ced13902-c8ee-4452-9a4c-b4a7eba026b1",
+  "notes": [
+    "1. 新增扫码遥控电脑计时器，支持开始、暂停、加减时长和大屏模式。",
+    "2. 遥控页简洁显示开始时间和预计结束时间，切回 App 后自动重连，返回本地计时器后保留配对。",
+    "3. 优化备用提醒，计时过程中调整静音设置后同步更新通知声音。"
+  ],
+  "testflight": {
+    "version": "1.0.11",
+    "build": "14",
+    "build_id": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
+    "processing_state": "VALID",
+    "in_public_group": true,
+    "public_link": "https://testflight.apple.com/join/dbZcpZgs",
+    "beta_detail": {
+      "autoNotifyEnabled": true,
+      "internalBuildState": "IN_BETA_TESTING",
+      "externalBuildState": "WAITING_FOR_BETA_REVIEW"
+    },
+    "review_states": [
+      "WAITING_FOR_REVIEW"
+    ]
+  }
+}

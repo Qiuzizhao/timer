@@ -31,3 +31,7 @@ yarn-error.log*
 xcuserdata/
 DerivedData/
 *.ipa
+
+# Python release tools
+__pycache__/
+*.py[cod]

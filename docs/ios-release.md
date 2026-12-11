@@ -3,7 +3,7 @@
 - App Store Connect 应用为 `6784273609`，bundle 为 `com.qiuzizhao.timer`。
 - 本地 Xcode workspace 为 `ios/Timer.xcworkspace`，scheme 为 `Timer`。
 - Apple team 为 `FAGAB6KML3`。API 私钥保留在用户配置目录，禁止提交。
-- 使用原有 App Store Connect 应用；内部测试组保留，外部分发使用 Timer 自己的“外部测试”组。
+- 使用原有 App Store Connect 应用；内部测试组保留，外部分发使用 Timer 自己的“外部测试”组，公开入口为 https://testflight.apple.com/join/dbZcpZgs 。
 
 按照已确认的更新说明发布，源码与版本提交推送后再执行 prebuild。只有 iOS 发布时不另行发布 Android 安装包；源码构建号按发布技能规则同步递增。
 
