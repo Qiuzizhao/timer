@@ -8,7 +8,7 @@
   "sourceCommit": "246aeb617ee9efd17bda361d5838510f83a0b3da",
   "archive": ".tmp/timer-ios-release-1.0.11/Timer-1.0.11-14.xcarchive",
   "ipa": "dist/ios/Timer-1.0.11-14.ipa",
-  "status": "APP_STORE_WAITING_FOR_REVIEW",
+  "status": "APP_STORE_READY_FOR_DISTRIBUTION",
   "ipaSha256": "33c2f73d64d50027b11930f0303650d0b8137727a9e6890864a81d197e07a24a",
   "ipaSize": 17023276,
   "deliveryUuid": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
@@ -29,11 +29,12 @@
     "beta_detail": {
       "autoNotifyEnabled": true,
       "internalBuildState": "IN_BETA_TESTING",
-      "externalBuildState": "WAITING_FOR_BETA_REVIEW"
+      "externalBuildState": "BETA_APPROVED"
     },
     "review_states": [
-      "WAITING_FOR_REVIEW"
-    ]
+      "APPROVED"
+    ],
+    "checkedAtShanghai": "2026-12-12T18:31:39+08:00"
   },
   "appStore": {
     "appId": "6784273609",
@@ -41,22 +42,84 @@
     "build": "14",
     "buildId": "b7e0c7a2-c212-4148-9988-f6fe255c1fa8",
     "appStoreVersionId": "25b5a50b-6572-44f9-bffd-b2e7cddeea43",
-    "appStoreState": "WAITING_FOR_REVIEW",
+    "appStoreState": "READY_FOR_SALE",
     "releaseType": "AFTER_APPROVAL",
     "reviewSubmissionId": "3489ae82-fd05-48d7-a5e7-686c20e5786a",
-    "reviewState": "WAITING_FOR_REVIEW",
+    "reviewState": "COMPLETE",
     "submittedDate": "2026-12-11T08:02:13.256Z",
     "items": [
       {
         "id": "MzQ4OWFlODItZmQwNS00OGQ3LWE1ZTctNjg2YzIwZTU3ODZhfDZ8ODk3NDYyNTY4",
-        "state": "READY_FOR_REVIEW",
+        "state": "APPROVED",
         "appStoreVersionId": "25b5a50b-6572-44f9-bffd-b2e7cddeea43"
       }
-    ]
+    ],
+    "appVersionState": "READY_FOR_DISTRIBUTION",
+    "checkedAtShanghai": "2026-12-12T18:31:39+08:00",
+    "publicLink": "https://apps.apple.com/us/app/id6784273609",
+    "currentVersionReleaseDate": "2026-12-11T20:17:53Z"
   },
   "ageRatingUpdate": {
     "id": "5c28c4e5-c0da-4e0e-8c6e-c61886df1f26",
     "socialMedia": false
   },
-  "appStoreSubmittedAtShanghai": "2026-12-11T16:02:13.256000+08:00"
+  "appStoreSubmittedAtShanghai": "2026-12-11T16:02:13.256000+08:00",
+  "distributionVerification": {
+    "checkedAtShanghai": "2026-12-12T18:31:39+08:00",
+    "releaseMode": "AFTER_APPROVAL",
+    "manualReleaseRequired": false,
+    "publicLookup": {
+      "US": {
+        "resultCount": 1,
+        "version": "1.0.11",
+        "currentVersionReleaseDate": "2026-12-11T20:17:53Z"
+      },
+      "CN": {
+        "resultCount": 0
+      }
+    },
+    "selectedTerritoryCount": 175,
+    "contentStatusCounts": {
+      "ICP_NUMBER_MISSING": 1,
+      "AVAILABLE": 174
+    },
+    "territories": {
+      "CHN": {
+        "available": true,
+        "releaseDate": "2026-09-15",
+        "preOrderEnabled": false,
+        "preOrderPublishDate": null,
+        "contentStatuses": [
+          "ICP_NUMBER_MISSING"
+        ]
+      },
+      "USA": {
+        "available": true,
+        "releaseDate": "2026-09-15",
+        "preOrderEnabled": false,
+        "preOrderPublishDate": null,
+        "contentStatuses": [
+          "AVAILABLE"
+        ]
+      },
+      "HKG": {
+        "available": true,
+        "releaseDate": "2026-09-15",
+        "preOrderEnabled": false,
+        "preOrderPublishDate": null,
+        "contentStatuses": [
+          "AVAILABLE"
+        ]
+      },
+      "TWN": {
+        "available": true,
+        "releaseDate": "2026-09-15",
+        "preOrderEnabled": false,
+        "preOrderPublishDate": null,
+        "contentStatuses": [
+          "AVAILABLE"
+        ]
+      }
+    }
+  }
 }
